@@ -1,0 +1,69 @@
+---
+machine:
+  namespace: todo
+  name: ms-todo
+  image: nginx:latest
+  resources:
+    cpu: 1
+    memory: 256
+  mode:
+    flash:
+      strategy:
+        listen-on-port: 80
+  volumes:
+    - name: vl-todo
+      path: /usr/share/nginx/html
+---
+machine:
+  namespace: todo
+  image: ghcr.io/lttle-cloud/postgres:17-flash
+  name: ms-todo-pg
+  resources:
+    cpu: 1
+    memory: 512
+  mode:
+    flash:
+      strategy: manual
+      timeout: 1
+  volumes:
+    - name: vl-todo-pg-data
+      path: /var/lib/postgresql/data
+  environment:
+    POSTGRES_PASSWORD: password
+    POSTGRES_USER: user
+    POSTGRES_DB: todo_db
+---
+volume:
+  namespace: todo
+  name: vl-todo
+  mode: writeable
+  size: 100M
+---
+volume:
+  namespace: todo
+  name: vl-todo-pg-data
+  mode: writeable
+  size: 100M
+---
+service:
+  namespace: todo
+  name: svc-todo
+  target:
+    name: ms-todo
+    port: 80
+    protocol: http
+  bind:
+    external:
+      host: todo.lttle.aifrim.com
+      protocol: https
+  certificate: cert-todo
+---
+certificate:
+  namespace: todo
+  name: cert-todo
+  domains:
+    - todo.lttle.aifrim.com
+  issuer:
+    auto:
+      provider: letsencrypt-staging
+      email: me@aifrim.com
